@@ -177,3 +177,5 @@ npm run build
 1. **Ephemeral Processing**: Photos are analyzed in memory strictly to calculate fashion parameters and are not retained on disk or databases.
 2. **Inclusive & Constructive**: No deterministic assertions regarding skin tone, ethnicity, or body type. Color palettes and silhouettes are presented as empowering suggestions.
 3. **No Commercial Bias**: Impartial multi-store pricing and objective color harmony algorithms.
+#   s t y l e - s e n c e - a i  
+ 
