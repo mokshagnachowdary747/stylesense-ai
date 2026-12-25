@@ -1,4 +1,20 @@
-import type { Outfit, PhotoAnalysis, Product, UserPreferences, CompleteLookResponse, ShoppingStore, StoreOffer, StoreOutfit, StoreOutfitResponse, StoreFacets, ProductAvailabilityResponse, SaveVsSplurgeResponse } from '../types';
+import type {
+  Outfit,
+  PhotoAnalysis,
+  Product,
+  UserPreferences,
+  CompleteLookResponse,
+  ShoppingStore,
+  StoreOffer,
+  StoreOutfit,
+  StoreOutfitResponse,
+  StoreFacets,
+  ProductAvailabilityResponse,
+  SaveVsSplurgeResponse,
+  VtonPresetsData,
+  VtonGenerateRequest,
+  VtonGenerateResponse,
+} from '../types';
 
 const API_BASE = '/api';
 
@@ -278,3 +294,29 @@ export async function getStoreOutfitFacetsApi(): Promise<StoreFacets> {
   const json = await res.json();
   return json.data;
 }
+
+export async function getVtonPresetsApi(): Promise<VtonPresetsData> {
+  const res = await fetch(`${API_BASE}/vton/presets`);
+  if (!res.ok) {
+    throw new Error('Failed to load Virtual Try-On presets.');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export async function generateVtonRenderApi(payload: VtonGenerateRequest): Promise<VtonGenerateResponse> {
+  const res = await fetch(`${API_BASE}/vton/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({ detail: 'Failed to generate Virtual Try-On render.' }));
+    throw new Error(errorData.detail || 'VTON rendering failed. Please try again.');
+  }
+
+  const json = await res.json();
+  return json.data;
+}
+

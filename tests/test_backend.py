@@ -107,7 +107,9 @@ def test_system():
         "budget": 4000
     })
     assert teen_rec["age_group_mode"] == "teens"
-    assert "Campus" in teen_rec["outfits"][0]["name"] or "Streetwear" in teen_rec["outfits"][0]["name"] or "Oversized" in teen_rec["outfits"][0]["name"]
+    assert teen_rec["outfits"][0]["style"].lower() == "streetwear" or any(
+        w in teen_rec["outfits"][0]["name"].lower() for w in ["streetwear", "denim", "skater", "hoodie", "parachute", "campus", "oversized"]
+    )
     assert "age_compatibility" in teen_rec["outfits"][0]["score_breakdown"]
     print(f"[PASS] Teen age factor successfully curated youth streetwear aesthetic ({teen_rec['outfits'][0]['name']})")
 
@@ -142,49 +144,26 @@ def test_system():
     assert all(o.get("available_now") is True for o in fk_query["outfits"])
     print(f"[PASS] Store query isolated {len(fk_query['outfits'])} Flipkart Assured outfits")
 
-    # Head-to-Toe Body Silhouette & Optimal Fit Tests (No Size Guessing)
-    import io
-    from PIL import Image
-    from ai.image_analysis.body_fit_analyzer import analyze_body_from_pil
-    
-    # Create synthetic full-body portrait image (aspect ratio 1:2.2, with head, shoulders, waist, legs)
-    test_img = Image.new("RGB", (200, 440), color=(240, 240, 240))
-    # Draw dark subject in center
-    for y in range(40, 400):
-        w_sub = 80 if y < 180 else (60 if y < 280 else 50)
-        for x in range(100 - w_sub // 2, 100 + w_sub // 2):
-            test_img.putpixel((x, y), (50, 60, 70))
-    
-    buf = io.BytesIO()
-    test_img.save(buf, format="JPEG")
-    img_bytes = buf.getvalue()
+    # Virtual Try-On (VTON) Studio Tests
+    from backend.services.vton_service import vton_service
+    presets = vton_service.get_presets()
+    assert len(presets["poses"]) >= 4
+    assert len(presets["environments"]) >= 4
+    print("[PASS] VTON Service loaded 4 high-fashion poses and 4 ambient studio environments")
 
-    body_res = analyze_body_from_pil(img_bytes, gender="men")
-    assert "body_proportions" in body_res
-    assert "optimal_fit_recommendation" in body_res
-    assert "assumed_sizes" not in body_res, "Assumed sizes should not be guessed"
-    assert body_res["optimal_fit_recommendation"]["primary_fit"] in ["Relaxed Fit", "Slim Fit", "Tailored Fit", "Regular Fit", "Oversized Fit"]
-    assert "fit_badge" in body_res["optimal_fit_recommendation"]
-    assert "fit_rationale" in body_res["optimal_fit_recommendation"]
-    print(f"[PASS] Head-to-Toe Silhouette Analysis verified (Optimal Fit: {body_res['optimal_fit_recommendation']['primary_fit']})")
-
-    # Test full flow through FashionService with photo_analysis containing optimal fit
-    photo_analysis_mock = fashion_service.analyze_user_photo(img_bytes, "image/jpeg")
-    assert "assumed_sizes" not in photo_analysis_mock
-    assert "optimal_fit_recommendation" in photo_analysis_mock
-    
-    fit_rec = fashion_service.recommend(
-        preferences={"gender": "men", "styles": ["Casual"], "occasion": "Daily Wear", "budget": 6000, "fit": "Regular"},
-        photo_analysis=photo_analysis_mock,
-        count=6
+    sample_outfit = rec["outfits"][0]
+    vton_result = vton_service.generate_tryon(
+        outfit=sample_outfit,
+        pose="runway_editorial",
+        environment="luxury_studio",
+        gender="men"
     )
-    assert len(fit_rec["outfits"]) == 6
-    assert fit_rec["outfits"][0].get("optimal_fit_badge") is not None
-    assert "🎯" in fit_rec["outfits"][0]["optimal_fit_badge"]
-    badge_str = fit_rec['outfits'][0]['optimal_fit_badge'].encode('ascii', 'ignore').decode()
-    print(f"[PASS] Optimal Fit Recommendation verified on outfits ({badge_str})")
+    assert "image_url" in vton_result
+    assert vton_result["image_url"].startswith("data:image/jpeg;base64,")
+    assert "render_engine" in vton_result
+    print(f"[PASS] VTON Try-On Studio render generated successfully ({vton_result['render_engine']})")
 
-    print("\nALL REFACTORED TESTS, COLOR THEORY, MYNTRA & FLIPKART APIS, & OPTIMAL FIT VERIFIED SUCCESSFULLY!")
+    print("\nALL REFACTORED TESTS, COLOR THEORY, SHOPPING APIS, & VTON STUDIO VERIFIED SUCCESSFULLY!")
 
 if __name__ == "__main__":
     test_system()

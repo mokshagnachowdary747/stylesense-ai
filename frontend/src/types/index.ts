@@ -317,3 +317,33 @@ export interface ChatMessage {
   suggestedChips?: string[];
   updatedOutfit?: Outfit | null;
 }
+
+export interface VtonPreset {
+  id: string;
+  name: string;
+  description: string;
+  icon?: string;
+}
+
+export interface VtonPresetsData {
+  poses: VtonPreset[];
+  environments: VtonPreset[];
+}
+
+export interface VtonGenerateRequest {
+  outfit: Outfit;
+  pose?: string;
+  environment?: string;
+  gender?: 'men' | 'women' | 'unisex';
+}
+
+export interface VtonGenerateResponse {
+  image_url: string;
+  render_engine: string;
+  prompt_used: string;
+  pose: string;
+  environment: string;
+  outfit_name: string;
+  estimated_budget: number;
+}
+

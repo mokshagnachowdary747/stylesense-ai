@@ -14,7 +14,7 @@ import { SavedLooksDrawer } from './components/SavedLooksDrawer';
 import { VisualStylerModal } from './components/VisualStylerModal';
 import { AiStylistChatDrawer } from './components/AiStylistChatDrawer';
 import { OutfitBuilderModal } from './components/OutfitBuilderModal';
-import { AlertCircle, Wand2, Bot } from 'lucide-react';
+import { AlertCircle, Wand2, Bot, Sparkles } from 'lucide-react';
 
 export function App() {
   const [currentView, setCurrentView] = useState<'studio' | 'color_explorer' | 'complete_look' | 'catalog' | 'store_outfits'>('studio');
@@ -56,6 +56,7 @@ export function App() {
   const [activeStylerOutfit, setActiveStylerOutfit] = useState<Outfit | null>(null);
   const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
   const [activeChatOutfit, setActiveChatOutfit] = useState<Outfit | null>(null);
+
 
   const handlePhotoSelected = async (file: File) => {
     setErrorMessage(null);
@@ -371,17 +372,23 @@ export function App() {
         }}
       />
 
+
+
       {/* Floating AI Stylist HUD Buttons */}
       <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2.5 pointer-events-auto">
         {outfits.length > 0 && (
-          <button
-            onClick={() => handleOpenVisualStyler(outfits[0])}
-            className="px-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 shadow-[0_0_20px_rgba(6,182,212,0.3)] backdrop-blur-xl flex items-center gap-2 text-xs font-bold transition-all transform hover:scale-105 cursor-pointer"
-            title="Open Interactive Mannequin Canvas"
-          >
-            <Wand2 className="w-4 h-4 text-cyan-400 animate-pulse" />
-            <span>Visual Styler</span>
-          </button>
+          <>
+
+
+            <button
+              onClick={() => handleOpenVisualStyler(outfits[0])}
+              className="px-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 shadow-[0_0_20px_rgba(6,182,212,0.3)] backdrop-blur-xl flex items-center gap-2 text-xs font-bold transition-all transform hover:scale-105 cursor-pointer"
+              title="Open Interactive Mannequin Canvas"
+            >
+              <Wand2 className="w-4 h-4 text-cyan-400 animate-pulse" />
+              <span>Visual Styler</span>
+            </button>
+          </>
         )}
         <button
           onClick={() => {

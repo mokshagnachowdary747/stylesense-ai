@@ -16,10 +16,13 @@ import {
   MessageSquare,
   ChevronRight,
   TrendingDown,
-  Crown
+  Crown,
+  Box,
+  Layers
 } from 'lucide-react';
 import { DemoBadge } from './DemoBadge';
 import { getCatalogApi, getSaveVsSplurgeApi } from '../services/api';
+import { ThreeMannequinCanvas } from './ThreeMannequinCanvas';
 
 interface VisualStylerModalProps {
   outfit: Outfit | null;
@@ -52,6 +55,7 @@ export const VisualStylerModal: React.FC<VisualStylerModalProps> = ({
   const [isLoadingAlternatives, setIsLoadingAlternatives] = useState(false);
   const [svsData, setSvsData] = useState<SaveVsSplurgeResponse | null>(null);
   const [activeTier, setActiveTier] = useState<'curated' | 'dupe' | 'splurge'>('curated');
+  const [canvasMode, setCanvasMode] = useState<'3d' | 'cards'>('3d');
 
   useEffect(() => {
     if (outfit) {
@@ -201,7 +205,7 @@ export const VisualStylerModal: React.FC<VisualStylerModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-editorial text-lg sm:text-xl font-bold text-white tracking-wide">
-                  Interactive Mannequin Studio
+                  Interactive 3D Human Model Studio
                 </h3>
                 <DemoBadge label="LIVE CANVAS" variant="gold" size="sm" />
               </div>
@@ -258,6 +262,8 @@ export const VisualStylerModal: React.FC<VisualStylerModalProps> = ({
               </button>
             </div>
 
+
+
             <button
               onClick={onClose}
               className="p-2 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer transition-colors border border-transparent hover:border-white/10"
@@ -297,188 +303,234 @@ export const VisualStylerModal: React.FC<VisualStylerModalProps> = ({
             </div>
           </div>
 
-          {currentOutfit.dupe_badge && (
-            <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/30">
-              {currentOutfit.dupe_badge}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {currentOutfit.dupe_badge && (
+              <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/30">
+                {currentOutfit.dupe_badge}
+              </span>
+            )}
+
+            {/* View Mode Toggle */}
+            <div className="flex items-center p-0.5 bg-slate-950/80 rounded-xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => setCanvasMode('3d')}
+                className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                  canvasMode === '3d'
+                    ? 'bg-cyan-500 text-slate-950 font-bold shadow-[0_0_8px_rgba(6,182,212,0.4)]'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+                title="Interactive 3D WebGL Mannequin with OrbitControls"
+              >
+                <Box className="w-3.5 h-3.5" />
+                <span>Human Model</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCanvasMode('cards')}
+                className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                  canvasMode === 'cards'
+                    ? 'bg-cyan-500 text-slate-950 font-bold shadow-[0_0_8px_rgba(6,182,212,0.4)]'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+                title="Slot Garment Cards View"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Slot Grid</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Main Split Layout: Mannequin Canvas (Left) + Slot Alternatives Panel (Right) */}
         <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 min-h-0">
           {/* Mannequin Canvas Area (7 Cols) */}
-          <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col items-center justify-center relative overflow-hidden bg-radial from-slate-900/60 to-transparent">
+          <div className="lg:col-span-7 p-4 sm:p-6 flex flex-col items-center justify-center relative overflow-hidden bg-radial from-slate-900/30 to-slate-950">
             {/* Ambient Background Aura */}
             <div className={`absolute inset-0 bg-gradient-to-t ${activeTheme.aura} pointer-events-none transition-all duration-700`} />
 
-            {/* Floating Telemetry Stats on Canvas */}
-            <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10">
-              <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-slate-950/80 border border-white/10 backdrop-blur-md">
-                {currentOutfit.color_palette?.slice(0, 4).map((col, idx) => (
-                  <div
-                    key={idx}
-                    className="w-4 h-4 rounded-full border border-white/30 shadow-xs"
-                    style={{ backgroundColor: col.hex }}
-                    title={col.name}
-                  />
-                ))}
-              </div>
-
-              <div className="px-3 py-1 rounded-xl bg-slate-950/80 border border-cyan-500/30 text-cyan-300 text-xs font-mono font-bold backdrop-blur-md shadow-[0_0_12px_rgba(6,182,212,0.25)]">
-                {currentOutfit.ai_recommendation_score}% SYNERGY
-              </div>
-            </div>
-
-            {/* Layered Mannequin Visual Silhouette */}
-            <div className="relative w-full max-w-sm flex flex-col items-center gap-3.5 my-6 z-10">
-              {/* Optional Accessory Slot (Head/Shoulder/Wrist) */}
-              <button
-                type="button"
-                onClick={() => setSelectedSlot('accessory')}
-                className={`w-4/5 p-2.5 rounded-2xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
-                  selectedSlot === 'accessory'
-                    ? 'border-cyan-400 bg-cyan-950/60 shadow-[0_0_20px_rgba(6,182,212,0.35)] scale-[1.02]'
-                    : 'border-white/10 bg-slate-950/70 hover:border-cyan-500/30'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-white/10">
-                    <img
-                      src={currentOutfit.accessory?.image || 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=300&q=80'}
-                      alt="Accessory"
-                      className="w-full h-full object-cover"
+            {/* Floating Telemetry Stats on Canvas (Cards Mode) */}
+            {canvasMode === 'cards' && (
+              <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10">
+                <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-slate-950/80 border border-white/10 backdrop-blur-md">
+                  {currentOutfit.color_palette?.slice(0, 4).map((col, idx) => (
+                    <div
+                      key={idx}
+                      className="w-4 h-4 rounded-full border border-white/30 shadow-xs"
+                      style={{ backgroundColor: col.hex }}
+                      title={col.name}
                     />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono text-cyan-400 uppercase font-semibold block">
-                      Accent Piece
-                    </span>
-                    <span className="text-xs font-bold text-white block truncate max-w-[150px]">
-                      {currentOutfit.accessory?.name || 'Minimalist Accents'}
-                    </span>
-                  </div>
+                  ))}
                 </div>
-                <span className="text-xs font-mono font-bold text-slate-300">
-                  ₹{currentOutfit.accessory?.price || 499}
-                </span>
-              </button>
 
-              {/* Top / Upper Garment Slot */}
-              <button
-                type="button"
-                onClick={() => setSelectedSlot('top')}
-                className={`w-full p-3.5 rounded-3xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
-                  selectedSlot === 'top'
-                    ? 'border-cyan-400 bg-cyan-950/60 shadow-[0_0_25px_rgba(6,182,212,0.4)] scale-[1.02]'
-                    : 'border-white/10 bg-slate-950/70 hover:border-cyan-500/30'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 shrink-0 border border-white/15">
-                    <img
-                      src={currentOutfit.top?.image}
-                      alt={currentOutfit.top?.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold tracking-wider block">
-                      {isOnePiece ? '👗 Ensemble Drape' : '👔 Upper Layer'}
-                    </span>
-                    <h4 className="text-sm font-bold text-white block truncate max-w-[190px]">
-                      {currentOutfit.top?.name}
-                    </h4>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">
-                      {currentOutfit.top?.brand || 'Premium Brand'} • {currentOutfit.top?.color}
-                    </span>
-                  </div>
+                <div className="px-3 py-1 rounded-xl bg-slate-950/80 border border-cyan-500/30 text-cyan-300 text-xs font-mono font-bold backdrop-blur-md shadow-[0_0_12px_rgba(6,182,212,0.25)]">
+                  {currentOutfit.ai_recommendation_score}% SYNERGY
                 </div>
-                <div className="text-right">
-                  <span className="text-xs font-mono font-extrabold text-cyan-300 block">
-                    ₹{currentOutfit.top?.price.toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">Click to swap</span>
-                </div>
-              </button>
+              </div>
+            )}
 
-              {/* Bottom Garment Slot (If not full one-piece drape) */}
-              {!isOnePiece && (
+            {canvasMode === '3d' ? (
+              <div className="w-full h-full min-h-[520px] flex items-center justify-center relative z-10 p-2">
+                <ThreeMannequinCanvas
+                  outfit={currentOutfit}
+                  ambientLight={ambientLight}
+                  selectedSlot={selectedSlot}
+                  onSlotSelect={(slot) => setSelectedSlot(slot)}
+                  gender={(currentOutfit.top?.gender as any) || 'men'}
+                />
+              </div>
+            ) : (
+              /* Layered Mannequin Visual Silhouette */
+              <div className="relative w-full max-w-sm flex flex-col items-center gap-3.5 my-6 z-10">
+                {/* Optional Accessory Slot (Head/Shoulder/Wrist) */}
                 <button
                   type="button"
-                  onClick={() => setSelectedSlot('bottom')}
-                  className={`w-11/12 p-3.5 rounded-3xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
-                    selectedSlot === 'bottom'
+                  onClick={() => setSelectedSlot('accessory')}
+                  className={`w-4/5 p-2.5 rounded-2xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
+                    selectedSlot === 'accessory'
+                      ? 'border-cyan-400 bg-cyan-950/60 shadow-[0_0_20px_rgba(6,182,212,0.35)] scale-[1.02]'
+                      : 'border-white/10 bg-slate-950/70 hover:border-cyan-500/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-white/10">
+                      <img
+                        src={currentOutfit.accessory?.image || 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=300&q=80'}
+                        alt="Accessory"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-mono text-cyan-400 uppercase font-semibold block">
+                        Accent Piece
+                      </span>
+                      <span className="text-xs font-bold text-white block truncate max-w-[150px]">
+                        {currentOutfit.accessory?.name || 'Minimalist Accents'}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-slate-300">
+                    ₹{currentOutfit.accessory?.price || 499}
+                  </span>
+                </button>
+
+                {/* Top / Upper Garment Slot */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedSlot('top')}
+                  className={`w-full p-3.5 rounded-3xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
+                    selectedSlot === 'top'
                       ? 'border-cyan-400 bg-cyan-950/60 shadow-[0_0_25px_rgba(6,182,212,0.4)] scale-[1.02]'
                       : 'border-white/10 bg-slate-950/70 hover:border-cyan-500/30'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-900 shrink-0 border border-white/15">
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 shrink-0 border border-white/15">
                       <img
-                        src={currentOutfit.bottom?.image}
-                        alt={currentOutfit.bottom?.name}
+                        src={currentOutfit.top?.image}
+                        alt={currentOutfit.top?.name}
                         className="w-full h-full object-cover"
                       />
                     </div>
                     <div>
                       <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold tracking-wider block">
-                        👖 Lower Layer
+                        {isOnePiece ? '👗 Ensemble Drape' : '👔 Upper Layer'}
                       </span>
-                      <h4 className="text-sm font-bold text-white block truncate max-w-[170px]">
-                        {currentOutfit.bottom?.name || 'Tailored Trousers'}
+                      <h4 className="text-sm font-bold text-white block truncate max-w-[190px]">
+                        {currentOutfit.top?.name}
                       </h4>
                       <span className="text-[11px] text-slate-400 block mt-0.5">
-                        {currentOutfit.bottom?.brand || 'Myntra Essentials'} • {currentOutfit.bottom?.color}
+                        {currentOutfit.top?.brand || 'Premium Brand'} • {currentOutfit.top?.color}
                       </span>
                     </div>
                   </div>
                   <div className="text-right">
                     <span className="text-xs font-mono font-extrabold text-cyan-300 block">
-                      ₹{currentOutfit.bottom?.price.toLocaleString()}
+                      ₹{currentOutfit.top?.price.toLocaleString()}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">Click to swap</span>
                   </div>
                 </button>
-              )}
 
-              {/* Footwear Grounding Slot */}
-              <button
-                type="button"
-                onClick={() => setSelectedSlot('shoes')}
-                className={`w-4/5 p-3 rounded-2xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
-                  selectedSlot === 'shoes'
-                    ? 'border-cyan-400 bg-cyan-950/60 shadow-[0_0_25px_rgba(6,182,212,0.4)] scale-[1.02]'
-                    : 'border-white/10 bg-slate-950/70 hover:border-cyan-500/30'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-white/15">
-                    <img
-                      src={currentOutfit.shoes?.image}
-                      alt={currentOutfit.shoes?.name}
-                      className="w-full h-full object-cover"
-                    />
+                {/* Bottom Garment Slot (If not full one-piece drape) */}
+                {!isOnePiece && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSlot('bottom')}
+                    className={`w-11/12 p-3.5 rounded-3xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
+                      selectedSlot === 'bottom'
+                        ? 'border-cyan-400 bg-cyan-950/60 shadow-[0_0_25px_rgba(6,182,212,0.4)] scale-[1.02]'
+                        : 'border-white/10 bg-slate-950/70 hover:border-cyan-500/30'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-900 shrink-0 border border-white/15">
+                        <img
+                          src={currentOutfit.bottom?.image}
+                          alt={currentOutfit.bottom?.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold tracking-wider block">
+                          👖 Lower Layer
+                        </span>
+                        <h4 className="text-sm font-bold text-white block truncate max-w-[170px]">
+                          {currentOutfit.bottom?.name || 'Tailored Trousers'}
+                        </h4>
+                        <span className="text-[11px] text-slate-400 block mt-0.5">
+                          {currentOutfit.bottom?.brand || 'Myntra Essentials'} • {currentOutfit.bottom?.color}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs font-mono font-extrabold text-cyan-300 block">
+                        ₹{currentOutfit.bottom?.price.toLocaleString()}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono">Click to swap</span>
+                    </div>
+                  </button>
+                )}
+
+                {/* Footwear Grounding Slot */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedSlot('shoes')}
+                  className={`w-4/5 p-3 rounded-2xl border transition-all cursor-pointer text-left flex items-center justify-between backdrop-blur-md ${
+                    selectedSlot === 'shoes'
+                      ? 'border-cyan-400 bg-cyan-950/60 shadow-[0_0_25px_rgba(6,182,212,0.4)] scale-[1.02]'
+                      : 'border-white/10 bg-slate-950/70 hover:border-cyan-500/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-white/15">
+                      <img
+                        src={currentOutfit.shoes?.image}
+                        alt={currentOutfit.shoes?.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold block">
+                        👟 Footwear Line
+                      </span>
+                      <h4 className="text-xs font-bold text-white block truncate max-w-[150px]">
+                        {currentOutfit.shoes?.name}
+                      </h4>
+                      <span className="text-[10px] text-slate-400 block mt-0.5">
+                        {currentOutfit.shoes?.color}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold block">
-                      👟 Footwear Line
+                  <div className="text-right">
+                    <span className="text-xs font-mono font-bold text-cyan-300 block">
+                      ₹{currentOutfit.shoes?.price.toLocaleString()}
                     </span>
-                    <h4 className="text-xs font-bold text-white block truncate max-w-[150px]">
-                      {currentOutfit.shoes?.name}
-                    </h4>
-                    <span className="text-[10px] text-slate-400 block mt-0.5">
-                      {currentOutfit.shoes?.color}
-                    </span>
+                    <span className="text-[9px] text-slate-400 font-mono">Click to swap</span>
                   </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs font-mono font-bold text-cyan-300 block">
-                    ₹{currentOutfit.shoes?.price.toLocaleString()}
-                  </span>
-                  <span className="text-[9px] text-slate-400 font-mono">Click to swap</span>
-                </div>
-              </button>
-            </div>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Slot Hot-Swap Panel (5 Cols) */}
@@ -633,6 +685,8 @@ export const VisualStylerModal: React.FC<VisualStylerModalProps> = ({
           </div>
         </div>
       </div>
+
+
     </div>
   );
 };

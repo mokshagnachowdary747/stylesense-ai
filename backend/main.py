@@ -12,7 +12,7 @@ if BASE_DIR not in sys.path:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -65,10 +65,32 @@ async def health_check():
 
 # Mount static frontend production build if available for ultra-fast single-port execution
 DIST_DIR = os.path.join(ROOT_DIR, "frontend", "dist")
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon_ico():
+    ico_path = os.path.join(DIST_DIR, "favicon.ico")
+    if os.path.exists(ico_path):
+        return FileResponse(ico_path, media_type="image/x-icon")
+    return Response(status_code=204)
+
 if os.path.exists(DIST_DIR):
     assets_dir = os.path.join(DIST_DIR, "assets")
     if os.path.exists(assets_dir):
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    async def favicon_svg():
+        svg_path = os.path.join(DIST_DIR, "favicon.svg")
+        if os.path.exists(svg_path):
+            return FileResponse(svg_path, media_type="image/svg+xml")
+        return Response(status_code=204)
+
+    @app.get("/icons.svg", include_in_schema=False)
+    async def icons_svg():
+        icons_path = os.path.join(DIST_DIR, "icons.svg")
+        if os.path.exists(icons_path):
+            return FileResponse(icons_path, media_type="image/svg+xml")
+        return Response(status_code=204)
 
     @app.get("/")
     async def serve_frontend():
